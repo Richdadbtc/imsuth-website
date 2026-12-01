@@ -39,7 +39,7 @@ export const navigationSections = [{
   label: "Reports",
   icon: "▥",
   permission: "reports",
-  items: [["reports", "Reports Dashboard"], ["reports-revenue", "Revenue Reports"], ["reports-daily", "Daily Collection Report"], ["reports-department", "Department Revenue Report"], ["reports-cashier", "Cashier Collection Report"], ["reports-channel", "Payment Channel Report"], ["reports-outstanding", "Outstanding Invoices Report"], ["reports-settlement", "Settlement Report"], ["reports-reconciliation", "Reconciliation Report"], ["reports-audit", "Audit Trail Report"], ["reports-patients", "Patient Registration Report"], ["reports-system", "System Activity Report"], ["reports-export", "Export Reports"]]
+  items: [["reports", "Reports Dashboard"], ["reports-monthly-returns", "Monthly Returns on Revenue"], ["reports-revenue", "Revenue Reports"], ["reports-daily", "Daily Collection Report"], ["reports-department", "Department Revenue Report"], ["reports-cashier", "Cashier Collection Report"], ["reports-channel", "Payment Channel Report"], ["reports-outstanding", "Outstanding Invoices Report"], ["reports-settlement", "Settlement Report"], ["reports-reconciliation", "Reconciliation Report"], ["reports-audit", "Audit Trail Report"], ["reports-patients", "Patient Registration Report"], ["reports-system", "System Activity Report"], ["reports-export", "Export Reports"]]
 }];
 export const navigationPage = Object.fromEntries(navigationSections.flatMap(section => section.items.map(([page, label]) => [page, {
   section: section.id,

@@ -70,3 +70,10 @@ class PrivateAttachment(TimeStampedModel):
 
 # Operational extensions reuse the existing financial ledger models.
 from .revenue_models import Alert, CashPoint, CashOrder, CashApprovalLimit, ServiceDelivery, TariffProposal, CashCollectionEvidence, RecordedPayment  # noqa: E402,F401
+
+class MonthlyRevenueConfiguration(TimeStampedModel):
+    year = models.PositiveIntegerField(unique=True)
+    revision = models.PositiveIntegerField(default=0)
+    budgets = models.JSONField(default=dict)
+    targets = models.JSONField(default=dict)
+    mappings = models.JSONField(default=dict)

@@ -1,3 +1,4 @@
+import {mountMonthlyReturns} from './monthly-returns.js';
 import {mountManualDrugPicker} from './manual-drug-picker.js';
 import {mountOverheadPicker} from './overhead-picker.js';
 import {departmentDeskState} from '../lib/department-desk.js';
@@ -2043,6 +2044,7 @@ const pages = {
   "admin-settings": systemSettings,
   "admin-audit": auditTrailReport,
   reports: reportsDashboard,
+  "reports-monthly-returns": () => mountMonthlyReturns(content,{escapeHtml,user}),
   "reports-revenue": revenueReports,
   "reports-daily": dailyCollectionReport,
   "reports-department": departmentRevenueReport,

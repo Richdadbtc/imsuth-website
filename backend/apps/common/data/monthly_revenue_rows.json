@@ -1,0 +1,322 @@
+{
+  "title": "Monthly Returns on Revenue",
+  "agency": "IMO STATE UNIVERSITY TEACHING HOSPITAL ORLU",
+  "rows": [
+    {
+      "code": "1010",
+      "details": "DRF (DRUGS)"
+    },
+    {
+      "code": "1011",
+      "details": "X-RAY"
+    },
+    {
+      "code": "1012",
+      "details": "LAB"
+    },
+    {
+      "code": "1013",
+      "details": "FEEDING & CATERING"
+    },
+    {
+      "code": "1014",
+      "details": "PHOTOCOPY (LIB)"
+    },
+    {
+      "code": "1015",
+      "details": "BLOOD BANK"
+    },
+    {
+      "code": "1016",
+      "details": "ORTHOPAEDIC/POP"
+    },
+    {
+      "code": "1017",
+      "details": "ANAESTHESIA/OXYGEN"
+    },
+    {
+      "code": "1018",
+      "details": "PHYSIOTHERAPY"
+    },
+    {
+      "code": "1019",
+      "details": "EYE GLASSES"
+    },
+    {
+      "code": "1020",
+      "details": "DENTAL/DDM"
+    },
+    {
+      "code": "1021",
+      "details": "ULTRA SOUND"
+    },
+    {
+      "code": "1022",
+      "details": "LAUNDRY"
+    },
+    {
+      "code": "1023",
+      "details": "MORTUARY/STORAGE"
+    },
+    {
+      "code": "1024",
+      "details": "EMBALMENT"
+    },
+    {
+      "code": "1025",
+      "details": "TISSUE PATH."
+    },
+    {
+      "code": "1026",
+      "details": "DDM"
+    },
+    {
+      "code": "1027",
+      "details": "LOTION"
+    },
+    {
+      "code": "1028",
+      "details": "DIALYSIS"
+    },
+    {
+      "code": "1029",
+      "details": "CANTEEN"
+    },
+    {
+      "code": "1030",
+      "details": "GASTROSCOPY"
+    },
+    {
+      "code": "1031",
+      "details": "DIAGNOSTIC FORM"
+    },
+    {
+      "code": "1032",
+      "details": "INT OPERATION"
+    },
+    {
+      "code": "1033",
+      "details": "SUP. MAJOR OPERATION"
+    },
+    {
+      "code": "1034",
+      "details": "MAJOR OPERATION"
+    },
+    {
+      "code": "1035",
+      "details": "MINOR OPERATION"
+    },
+    {
+      "code": "1036",
+      "details": "ADMISSION (GEN. WARD)"
+    },
+    {
+      "code": "1037",
+      "details": "ADMISSION (AMENITY)"
+    },
+    {
+      "code": "1038",
+      "details": "E.C.G."
+    },
+    {
+      "code": "1039",
+      "details": "ANC/OBSTETRICS/DELIVERY"
+    },
+    {
+      "code": "1040",
+      "details": "UTILITY (GEN. WARD)"
+    },
+    {
+      "code": "1041",
+      "details": "UTILITY (AMENITY)"
+    },
+    {
+      "code": "1042",
+      "details": "TENDER"
+    },
+    {
+      "code": "1043",
+      "details": "COMPANY'S REG."
+    },
+    {
+      "code": "1044",
+      "details": "WARD SERVICE/AMENITY"
+    },
+    {
+      "code": "1045",
+      "details": "EMERGENCY FEES"
+    },
+    {
+      "code": "1046",
+      "details": "FOLDER"
+    },
+    {
+      "code": "1047",
+      "details": "EXCUSE DUTY"
+    },
+    {
+      "code": "1048",
+      "details": "POLICE REPORT"
+    },
+    {
+      "code": "1049",
+      "details": "BIRTH CERTIFICATE"
+    },
+    {
+      "code": "1050",
+      "details": "CONSULTATION"
+    },
+    {
+      "code": "1051",
+      "details": "CARD/PRINTING"
+    },
+    {
+      "code": "1052",
+      "details": "SERVICE CHARGE (G. WARD)"
+    },
+    {
+      "code": "1053",
+      "details": "SERVICE CHARGE (A. WARD)"
+    },
+    {
+      "code": "1054",
+      "details": "HEARING TEST ENT"
+    },
+    {
+      "code": "1055",
+      "details": "IMMUNIZATION"
+    },
+    {
+      "code": "1056",
+      "details": "GUEST HOUSE"
+    },
+    {
+      "code": "1057",
+      "details": "BENCH FEE"
+    },
+    {
+      "code": "1058",
+      "details": "DIETRY GUIDE"
+    },
+    {
+      "code": "1059",
+      "details": "APPLICATION FORM (SCH)"
+    },
+    {
+      "code": "1060",
+      "details": "APPLICATION FORM (EMPL)"
+    },
+    {
+      "code": "1061",
+      "details": "INCUBATOR/PHOTOTHERAPY"
+    },
+    {
+      "code": "1062",
+      "details": "GLUCOMETRE/BP/EPC"
+    },
+    {
+      "code": "1063",
+      "details": "DEATH CERT."
+    },
+    {
+      "code": "1064",
+      "details": "CIRCUMCISION"
+    },
+    {
+      "code": "1065",
+      "details": "MED. CERT."
+    },
+    {
+      "code": "1066",
+      "details": "SALES OF UNSERV. ASSETS"
+    },
+    {
+      "code": "1067",
+      "details": "OGBAKU H.C."
+    },
+    {
+      "code": "1068",
+      "details": "IMSUTH STAFF (REACH)"
+    },
+    {
+      "code": "1069",
+      "details": "EMERGENCY RESPOND"
+    },
+    {
+      "code": "1070",
+      "details": "AMARA COMP. H.C."
+    },
+    {
+      "code": "1071",
+      "details": "NHIS/MDG"
+    },
+    {
+      "code": "1073",
+      "details": "HALL RENT"
+    },
+    {
+      "code": "1074",
+      "details": "AMBULANCE SERVICES"
+    },
+    {
+      "code": "1077",
+      "details": "CT SCAN/MRI (PPP)"
+    },
+    {
+      "code": "1078",
+      "details": "NURSING CARE"
+    },
+    {
+      "code": "1079",
+      "details": "ENDOSCOPY"
+    },
+    {
+      "code": "1080",
+      "details": "RSF"
+    },
+    {
+      "code": "1081",
+      "details": "TRAINING FEES"
+    },
+    {
+      "code": "1082",
+      "details": "MRC ALIKE OBOWO"
+    },
+    {
+      "code": "1083",
+      "details": "AUTOPSY"
+    },
+    {
+      "code": "1084",
+      "details": "IMSUTH BIZ CENTRE"
+    },
+    {
+      "code": "1085",
+      "details": "OUDOMETRE"
+    },
+    {
+      "code": "1086",
+      "details": "INTRAMORAL PRACTICE"
+    },
+    {
+      "code": "1087",
+      "details": "DOCTOR'S CARE"
+    },
+    {
+      "code": "1088",
+      "details": "COVID TEST"
+    },
+    {
+      "code": "1089",
+      "details": "EXTERNAL FIXATOR"
+    },
+    {
+      "code": "1090",
+      "details": "MONITOR"
+    },
+    {
+      "code": "1091",
+      "details": "MAMMOGRAM"
+    }
+  ]
+}

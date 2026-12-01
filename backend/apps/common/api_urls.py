@@ -12,6 +12,7 @@ from .ui_api import (StaffViewSet, RoleViewSet, ConfigurationViewSet, TicketView
     AuditViewSet, ReprintViewSet, ReceiptVerificationView, NotificationViewSet, InboxViewSet,
     CapabilitiesView, DiscrepancyViewSet, TariffManagementViewSet, ProfilePhotoView, IntegrationActionView, HelpResourcesView, DeactivateAccountView, ReportCatalogueView)
 from .reports_api import ReportView
+from .monthly_returns import MonthlyReturnsView
 
 from .revenue_api import (AlertViewSet, CashPointViewSet, CashOrderViewSet, DepartmentDeskViewSet,
     RevenueDashboardView, UsersViewSet, AuditLogsViewSet, TariffProposalViewSet)
@@ -68,6 +69,7 @@ urlpatterns = [
     path("profile/password/", PasswordChangeView.as_view()),
     path("attachments/<uuid:pk>/", AttachmentView.as_view()),
     path("receipts/verify/", ReceiptVerificationView.as_view()),
+    path("reports/monthly-returns/", MonthlyReturnsView.as_view()),
     path("reports/<slug:report>/", ReportView.as_view()),
     path("session/recovery/request/", RecoveryRequestView.as_view()),
     path("session/recovery/verify/", RecoveryVerifyView.as_view()),

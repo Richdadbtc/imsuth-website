@@ -700,7 +700,7 @@ class DeactivateAccountView(APIView):
 class ReportCatalogueView(APIView):
     permission_classes=[FinanceRead]
     def get(self,request):
-        names={'revenue':'Revenue Reports','daily-collection':'Daily Collection Report','department-revenue':'Department Revenue Report','cashier-collection':'Cashier Collection Report','payment-channel':'Payment Channel Report','outstanding-invoices':'Outstanding Invoices Report','settlements':'Settlement Report','reconciliation':'Reconciliation Report','audit':'Audit Trail Report','patient-registration':'Patient Registration Report','system-activity':'System Activity Report'}
+        names={'monthly-returns':'Monthly Returns on Revenue','revenue':'Revenue Reports','daily-collection':'Daily Collection Report','department-revenue':'Department Revenue Report','cashier-collection':'Cashier Collection Report','payment-channel':'Payment Channel Report','outstanding-invoices':'Outstanding Invoices Report','settlements':'Settlement Report','reconciliation':'Reconciliation Report','audit':'Audit Trail Report','patient-registration':'Patient Registration Report','system-activity':'System Activity Report'}
         return Response({'reports':[{'id':key,'name':name,'path':f'reports/{key}/','formats':['json','csv']} for key,name in names.items()]})
 
 # Dynamic report/configuration payloads are documented as objects; exact contracts

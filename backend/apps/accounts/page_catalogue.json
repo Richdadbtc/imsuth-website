@@ -343,5 +343,10 @@
     "id": "reports-export",
     "label": "Export Reports",
     "section": "reports"
+  },
+  {
+    "id": "reports-monthly-returns",
+    "label": "Monthly Returns on Revenue",
+    "section": "reports"
   }
 ]
