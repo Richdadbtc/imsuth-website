@@ -15,8 +15,8 @@ class RFPaymentTests(TestCase):
     def test_complete_source_catalogue(self):
         catalogue=self.client.get('/api/v1/record-payment/').data['rf_catalogue']
         self.assertEqual(len(catalogue['departments']),9)
-        self.assertEqual(len(catalogue['items']),280)
-        self.assertEqual(sum(i['available'] for i in catalogue['items']),261)
+        self.assertEqual(len(catalogue['items']),281)
+        self.assertEqual(sum(i['available'] for i in catalogue['items']),262)
     def test_multiple_items_discounts_receipt_and_idempotency(self):
         self.data.update(patient_type='nhis',amount='20700')
         response=self.post();self.assertEqual(response.status_code,201,response.data)

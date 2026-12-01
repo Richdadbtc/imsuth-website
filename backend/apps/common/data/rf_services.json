@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-27.2",
+  "version": "2026-12-01.1",
   "label": "R/F",
   "error_field": "rf_items",
   "source_sha256": "56783a0c07c15c0efadf3c0417b07654cece04b12aac2d21a1f7b9279c890588",
@@ -3395,6 +3395,18 @@
       "unit": "service",
       "available": true,
       "source_rate": "Adjustable amount entered by the paypoint user"
+    },
+    {
+      "code": "rf_13_020",
+      "source_number": 20,
+      "department": "haematology",
+      "name": "Blood",
+      "group": "Haematology",
+      "amount": "8000",
+      "kind": "fixed",
+      "unit": "unit",
+      "available": true,
+      "source_rate": "8,000"
     }
   ]
 }
