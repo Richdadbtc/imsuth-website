@@ -15,24 +15,24 @@ class OverheadPaymentTests(TestCase):
     def setUpTestData(cls):RevenueControlTests.setUpTestData.__func__(cls)
     def setUp(self):
         self.client=APIClient();self.client.force_authenticate(self.cashier)
-        self.data={'patient_name':'Synthetic Over-head patient','department':str(self.dep.pk),'sub_head':'overhead','cash_point':str(CashPoint.objects.get(name='OPD CASH POINT').pk),'quantity':1,'channel':'cash','amount':'1500','payment_received':True,'overhead_items':[{'code':'consultation','quantity':1}],'reported_paid_at':timezone.now().isoformat(),'idempotency_key':str(uuid4())}
+        self.data={'patient_name':'Synthetic Over-head patient','department':str(self.dep.pk),'sub_head':'overhead','cash_point':str(CashPoint.objects.get(name='OPD CASH POINT').pk),'quantity':1,'channel':'cash','amount':'1000','payment_received':True,'overhead_items':[{'code':'consultation','quantity':1}],'reported_paid_at':timezone.now().isoformat(),'idempotency_key':str(uuid4())}
     def post(self):return self.client.post('/api/v1/record-payment/',self.data,format='json')
 
     def test_catalogue_fixed_prices_multiple_lines_zero_item_and_idempotency(self):
         setup=self.client.get('/api/v1/record-payment/').data
         self.assertEqual(len(setup['overhead_catalogue']['items']),59)
-        self.data.update(overhead_items=[{'code':'consultation'},{'code':'folder'},{'code':'report_staff'}],amount='2500')
+        self.data.update(overhead_items=[{'code':'consultation'},{'code':'folder'},{'code':'report_staff'}],amount='2000')
         result=self.post();self.assertEqual(result.status_code,201,result.data)
         context=RecordedPayment.objects.get();items=list(context.payment.invoice.items.all())
         self.assertEqual(len(items),3)
-        self.assertEqual(sum(item.line_total for item in items),Decimal('2500'))
+        self.assertEqual(sum(item.line_total for item in items),Decimal('2000'))
         self.assertEqual(next(item for item in items if item.service_code=='OH-report_staff').unit_amount,0)
         self.assertEqual(context.overhead_breakdown['version'],CATALOGUE['version'])
         self.assertEqual(self.post().data['payment']['id'],result.data['payment']['id'])
         self.assertEqual(RecordedPayment.objects.count(),1)
         printed=self.client.get(f'/api/v1/receipts/{context.payment.receipt.pk}/print/')
         self.assertContains(printed,'Excuse duty for staff')
-        self.assertContains(printed,'Over-head subtotal: NGN 2500.00')
+        self.assertContains(printed,'Over-head subtotal: NGN 2000.00')
         self.assertFalse(Alert.objects.filter(related_id=str(context.payment_id)).exists())
 
     def test_total_days_tiers_surcharge_and_patient_discount_are_server_calculated(self):

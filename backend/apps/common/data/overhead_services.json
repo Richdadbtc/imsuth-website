@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-26.4",
+  "version": "2026-12-01.1",
   "items": [
     {
       "group": "Medical certificate",
@@ -135,7 +135,7 @@
       "name": "Consultation",
       "kind": "fixed",
       "unit": "unit",
-      "amount": "1500"
+      "amount": "1000"
     },
     {
       "group": "General",
