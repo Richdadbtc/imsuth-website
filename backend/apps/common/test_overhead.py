@@ -20,7 +20,7 @@ class OverheadPaymentTests(TestCase):
 
     def test_catalogue_fixed_prices_multiple_lines_zero_item_and_idempotency(self):
         setup=self.client.get('/api/v1/record-payment/').data
-        self.assertEqual(len(setup['overhead_catalogue']['items']),59)
+        self.assertEqual(len(setup['overhead_catalogue']['items']),60)
         self.data.update(overhead_items=[{'code':'consultation'},{'code':'folder'},{'code':'report_staff'}],amount='2000')
         result=self.post();self.assertEqual(result.status_code,201,result.data)
         context=RecordedPayment.objects.get();items=list(context.payment.invoice.items.all())
@@ -101,3 +101,14 @@ class OverheadPaymentTests(TestCase):
             if code.endswith('_old'):self.assertNotContains(printed,'Folder NGN 1000')
         self.data.update(patient_type='nhis',overhead_items=[{'code':'anc_registration_new'}],amount='4725',idempotency_key=str(uuid4()))
         response=self.post();self.assertEqual(response.status_code,201,response.data)
+
+    def test_others_requires_description_price_and_quantity_and_prints_description(self):
+        self.data.update(overhead_items=[{'code':'others','quantity':3,'unit_amount':'250.00','description':'Custom hospital service'}],amount='750.00')
+        response=self.post();self.assertEqual(response.status_code,201,response.data)
+        context=RecordedPayment.objects.get(payment_id=response.data['payment']['id'])
+        self.assertEqual(context.overhead_breakdown['net_total'],'750.00')
+        self.assertIn('Custom hospital service',context.payment.invoice.items.get().description)
+        self.assertContains(self.client.get(f'/api/v1/receipts/{context.payment.receipt.pk}/print/'),'Custom hospital service')
+        for selection in [{'code':'others','quantity':1,'unit_amount':'250'},{'code':'others','quantity':1,'description':'Other service'},{'code':'others','quantity':0,'unit_amount':'250','description':'Other service'}]:
+            self.data.update(overhead_items=[selection],idempotency_key=str(uuid4()))
+            self.assertEqual(self.post().status_code,400)

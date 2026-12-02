@@ -15,8 +15,8 @@ class RFPaymentTests(TestCase):
     def test_complete_source_catalogue(self):
         catalogue=self.client.get('/api/v1/record-payment/').data['rf_catalogue']
         self.assertEqual(len(catalogue['departments']),9)
-        self.assertEqual(len(catalogue['items']),281)
-        self.assertEqual(sum(i['available'] for i in catalogue['items']),262)
+        self.assertEqual(len(catalogue['items']),290)
+        self.assertEqual(sum(i['available'] for i in catalogue['items']),271)
     def test_multiple_items_discounts_receipt_and_idempotency(self):
         self.data.update(patient_type='nhis',amount='20700')
         response=self.post();self.assertEqual(response.status_code,201,response.data)
@@ -51,8 +51,8 @@ class RFPaymentTests(TestCase):
         from .overhead import price_basket
         nutrition=department_catalogue('nutrition_and_dietetics')
         paediatric=department_catalogue('paediatric_emergency')
-        self.assertEqual(len(nutrition['items']),10)
-        self.assertEqual(len(paediatric['items']),25)
+        self.assertEqual(len(nutrition['items']),11)
+        self.assertEqual(len(paediatric['items']),26)
         normal=nutrition['items'][0]
         self.assertEqual((normal['amount'],normal['unit']),('4000','day'))
         result=price_basket([{'code':normal['code'],'quantity':3}], 'regular',nutrition)
@@ -81,3 +81,16 @@ class RFPaymentTests(TestCase):
             with self.assertRaises(ValidationError):price_basket([selection],'regular',catalogue)
             result=price_basket([{**selection,'unit_amount':Decimal('750')}],'regular',catalogue)
             self.assertEqual(result['net_total'],'750.00')
+
+    def test_others_in_every_rf_department_supports_custom_description_and_quantity(self):
+        from .rf import department_catalogue
+        from .overhead import price_basket
+        from rest_framework.exceptions import ValidationError
+        for department in CATALOGUE['departments']:
+            catalogue=department_catalogue(department['code'])
+            item=next(i for i in catalogue['items'] if i['name']=='Others')
+            selection={'code':item['code'],'quantity':2,'unit_amount':Decimal('1250')}
+            with self.assertRaises(ValidationError):price_basket([selection],'regular',catalogue)
+            result=price_basket([{**selection,'description':'Custom RF service'}],'nhis',catalogue)
+            self.assertEqual(result['net_total'],'2250.00')
+            self.assertIn('Custom RF service',result['items'][0]['description'])

@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-01.1",
+  "version": "2026-12-02.1",
   "items": [
     {
       "group": "Medical certificate",
@@ -473,6 +473,17 @@
       "kind": "fixed",
       "unit": "unit",
       "amount": "500"
+    },
+    {
+      "code": "others",
+      "name": "Others",
+      "group": "Other services",
+      "department": "overhead",
+      "amount": "0",
+      "kind": "editable",
+      "unit": "unit",
+      "available": true,
+      "requires_description": true
     }
   ]
 }

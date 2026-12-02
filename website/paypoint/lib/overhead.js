@@ -6,6 +6,7 @@ export function calculateOverhead(catalogue,selections,patientType='regular'){
   for(const selected of selections){
     const item=known.get(selected.code),quantity=Number(selected.quantity);
     if(!item||item.available===false||seen.has(selected.code))return fail('Select each service once and use quantity for repeats.');
+    if(item.requires_description&&(!String(selected.description||'').trim()||String(selected.description).trim().length>160||/[\x00-\x1f\x7f]/.test(String(selected.description))))return fail('Enter a description for Others (up to 160 characters).');
     seen.add(selected.code);
     if(!Number.isInteger(quantity)||quantity<1||quantity>3650)return fail('Enter a quantity or number of days between 1 and 3650.');
     if(item.kind==='percentage'){surcharge=true;continue;}

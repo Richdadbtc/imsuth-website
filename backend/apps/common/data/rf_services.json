@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-01.1",
+  "version": "2026-12-02.1",
   "label": "R/F",
   "error_field": "rf_items",
   "source_sha256": "56783a0c07c15c0efadf3c0417b07654cece04b12aac2d21a1f7b9279c890588",
@@ -3407,6 +3407,105 @@
       "unit": "unit",
       "available": true,
       "source_rate": "8,000"
+    },
+    {
+      "code": "rf_others_3e59d7b1b6",
+      "name": "Others",
+      "group": "Rehabilitation services (department unconfirmed)",
+      "department": "rehabilitation_services_department_unconfirmed",
+      "amount": "0",
+      "kind": "editable",
+      "unit": "unit",
+      "available": true,
+      "requires_description": true
+    },
+    {
+      "code": "rf_others_8caab966bd",
+      "name": "Others",
+      "group": "Ophthalmology",
+      "department": "ophthalmology",
+      "amount": "0",
+      "kind": "editable",
+      "unit": "unit",
+      "available": true,
+      "requires_description": true
+    },
+    {
+      "code": "rf_others_4fc0b123a4",
+      "name": "Others",
+      "group": "Chemical Pathology",
+      "department": "chemical_pathology",
+      "amount": "0",
+      "kind": "editable",
+      "unit": "unit",
+      "available": true,
+      "requires_description": true
+    },
+    {
+      "code": "rf_others_caf78e81d6",
+      "name": "Others",
+      "group": "Accident and Emergency",
+      "department": "accident_and_emergency",
+      "amount": "0",
+      "kind": "editable",
+      "unit": "unit",
+      "available": true,
+      "requires_description": true
+    },
+    {
+      "code": "rf_others_fe2136cb18",
+      "name": "Others",
+      "group": "Microbiology",
+      "department": "microbiology",
+      "amount": "0",
+      "kind": "editable",
+      "unit": "unit",
+      "available": true,
+      "requires_description": true
+    },
+    {
+      "code": "rf_others_f56c68f42c",
+      "name": "Others",
+      "group": "Radiology",
+      "department": "radiology",
+      "amount": "0",
+      "kind": "editable",
+      "unit": "unit",
+      "available": true,
+      "requires_description": true
+    },
+    {
+      "code": "rf_others_e3dd6b5c88",
+      "name": "Others",
+      "group": "Haematology",
+      "department": "haematology",
+      "amount": "0",
+      "kind": "editable",
+      "unit": "unit",
+      "available": true,
+      "requires_description": true
+    },
+    {
+      "code": "rf_others_8aa29bfbec",
+      "name": "Others",
+      "group": "Nutrition and Dietetics Department",
+      "department": "nutrition_and_dietetics",
+      "amount": "0",
+      "kind": "editable",
+      "unit": "unit",
+      "available": true,
+      "requires_description": true
+    },
+    {
+      "code": "rf_others_5eb8603dd2",
+      "name": "Others",
+      "group": "Paediatric Emergency Unit",
+      "department": "paediatric_emergency",
+      "amount": "0",
+      "kind": "editable",
+      "unit": "unit",
+      "available": true,
+      "requires_description": true
     }
   ]
 }

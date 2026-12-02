@@ -59,7 +59,7 @@ def build_report(start,end,config):
         for item,share in zip(items,shares):
             amount=Decimal(share)/100
             identity=[str(payment.invoice.department_id),head,item.service_code]
-            if item.service_code=='MANUAL' or item.service_code.startswith('DRF-'):identity.append(item.description.casefold().strip())
+            if item.service_code in {'MANUAL','OH-others'} or item.service_code.startswith(('DRF-','RF-rf_others_')):identity.append(item.description.casefold().strip())
             key=hashlib.sha256(json.dumps(identity).encode()).hexdigest()
             source=sources.setdefault(key,{'key':key,'department':payment.invoice.department.name,'sub_head':head or 'unclassified','service':item.description,'service_code':item.service_code,'row_code':mappings.get(key,''),'amounts':[Decimal('0'),Decimal('0')]})
             add(source['amounts'],amount)
