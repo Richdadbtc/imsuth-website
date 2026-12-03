@@ -2,7 +2,7 @@ import json
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from rest_framework import permissions, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -20,6 +20,8 @@ class PaymentPermission(permissions.BasePermission):
     def has_permission(self, request, view):
         if not request.user.is_authenticated:
             return False
+        if request.method == "DELETE":
+            return request.user.role == User.Role.SUPER_ADMIN
         return request.method in permissions.SAFE_METHODS or request.user.role in self.write_roles
 
 
@@ -27,7 +29,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
     queryset = Payment.objects.select_related("invoice__patient", "invoice__department", "initiated_by", "receipt").prefetch_related("invoice__items").all()
     serializer_class = PaymentSerializer
     permission_classes = (PaymentPermission,)
-    http_method_names = ("get", "post", "head", "options")
+    http_method_names = ("get", "post", "delete", "head", "options")
     @transaction.atomic
     def perform_create(self,serializer):
         from apps.auditlog.models import AuditEvent
@@ -37,6 +39,73 @@ class PaymentViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         from apps.common.revenue_api import scoped
         return scoped(super().get_queryset(), self.request.user, 'invoice__department_id')
+
+    @transaction.atomic
+    def destroy(self, request, *args, **kwargs):
+        """Permanently delete a transaction and its dependent records.
+
+        Restricted to the Super Administrator. The full transaction graph is
+        removed in dependency order (children first) because every foreign key
+        is PROTECT. An append-only audit event is written before deletion so the
+        removal itself remains traceable.
+        """
+        from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
+        from apps.auditlog.models import AuditEvent
+        from apps.billing.models import Invoice, InvoiceItem
+        from apps.operations.models import ApprovalDecision, ApprovalRequest, ReconciliationItem, Refund, Reversal
+        from .models import PaymentEvent, Receipt, ReceiptReprint
+        from apps.common.models import CashCollectionEvidence, RecordedPayment, ServiceDelivery
+
+        if request.user.role != User.Role.SUPER_ADMIN:
+            raise DjangoPermissionDenied('Only a Super Administrator may delete transactions.')
+
+        payment = self.get_object()
+        invoice = payment.invoice
+        receipt_ids = list(Receipt.objects.filter(payment=payment).values_list('pk', flat=True))
+        item_ids = list(InvoiceItem.objects.filter(invoice=invoice).values_list('pk', flat=True))
+
+        # Capture identifying details for the audit trail before removal.
+        AuditEvent.record(
+            'payment.deleted',
+            actor=request.user,
+            obj=payment,
+            request=request,
+            reason='Super Administrator deleted transaction',
+            metadata={
+                'reference': payment.reference,
+                'amount': str(payment.amount),
+                'currency': payment.currency,
+                'status': payment.status,
+                'channel': payment.channel,
+                'invoice_number': invoice.invoice_number,
+                'receipt_numbers': list(Receipt.objects.filter(payment=payment).values_list('receipt_number', flat=True)),
+            },
+        )
+
+        # Approval requests tied to this payment's refunds/reversals.
+        approval_ids = list(
+            ApprovalRequest.objects.filter(
+                Q(refund__payment=payment) | Q(reversal__payment=payment)
+            ).values_list('pk', flat=True)
+        )
+
+        # Delete children before parents to satisfy PROTECT constraints.
+        ServiceDelivery.objects.filter(item_id__in=item_ids).delete()
+        CashCollectionEvidence.objects.filter(payment=payment).delete()
+        RecordedPayment.objects.filter(payment=payment).delete()
+        ReconciliationItem.objects.filter(payment=payment).delete()
+        Refund.objects.filter(payment=payment).delete()
+        Reversal.objects.filter(payment=payment).delete()
+        if approval_ids:
+            ApprovalDecision.objects.filter(request_id__in=approval_ids).delete()
+            ApprovalRequest.objects.filter(pk__in=approval_ids).delete()
+        PaymentEvent.objects.filter(payment=payment).delete()
+        ReceiptReprint.objects.filter(receipt_id__in=receipt_ids).delete()
+        Receipt.objects.filter(payment=payment).delete()
+        payment.delete()
+        InvoiceItem.objects.filter(invoice=invoice).delete()
+        invoice.delete()
+        return Response(status=204)
     search_fields = ("reference", "provider_reference", "invoice__invoice_number", "invoice__patient__patient_id", "invoice__patient_name")
     filterset_fields = {"status":["exact","in"],"channel":["exact"],"provider":["exact"],"currency":["exact"],"invoice":["exact"],"invoice__patient":["exact"]}
 
