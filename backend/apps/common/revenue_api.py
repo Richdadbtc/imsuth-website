@@ -398,6 +398,7 @@ class RevenueDashboardView(APIView):
             start,end=date_range(request.query_params)
             return Response({'currency':'NGN','period':{'start':start,'end':end},'staff':rows,'amount':sum((row['amount'] for row in rows),Decimal('0')),'transactions':sum(row['transactions'] for row in rows),'note':'Confirmed NGN payments by collection officer and confirmation date (Africa/Lagos). Includes deposits; excludes pending, failed, refunded and reversed payments.'})
         if metric=='cashier':
+            from .models import RecordedPayment
             if request.user.role not in {'cashier','finance','super_admin'}:
                 raise PermissionDenied('Only cashiers and finance administrators can view this dashboard.')
             payments=Payment.objects.filter(currency='NGN').select_related('invoice__patient','invoice__department','initiated_by','receipt').prefetch_related('invoice__items')
@@ -405,7 +406,12 @@ class RevenueDashboardView(APIView):
             attempts=dated(payments,request.query_params)
             confirmed=dated(payments.filter(status='confirmed'),request.query_params,'confirmed_at')
             pending=attempts.filter(status__in=['pending','awaiting_offline_verification','review_required'])
+            grouped={row['recorded_context__sub_head']:row for row in confirmed.values('recorded_context__sub_head').annotate(amount=Sum('amount'),transactions=Count('pk'))}
+            cash_totals={row['recorded_context__sub_head']:row['amount'] for row in confirmed.filter(channel='cash').values('recorded_context__sub_head').annotate(amount=Sum('amount'))}
+            sub_heads=[{'value':value,'label':label,'amount':grouped.get(value,{}).get('amount',Decimal('0')),'cash_amount':cash_totals.get(value,Decimal('0')),'transactions':grouped.get(value,{}).get('transactions',0)} for value,label in RecordedPayment.SUB_HEAD_CHOICES]
+            unclassified=sum((row['amount'] for key,row in grouped.items() if key not in dict(RecordedPayment.SUB_HEAD_CHOICES)),Decimal('0'))
             return Response({
+                'sub_head_totals':sub_heads,'unclassified_amount':unclassified,
                 'scope':'own_collections' if request.user.role=='cashier' else 'hospital_collections',
                 'currency':'NGN',
                 'confirmed_amount':confirmed.aggregate(n=Sum('amount'))['n'] or 0,

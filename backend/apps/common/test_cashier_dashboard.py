@@ -52,3 +52,21 @@ class CashierDashboardTests(TestCase):
         self.assertEqual(self.client.get('/api/v1/dashboard/cashier/?period=30').data['confirmed_amount'],0)
         self.assertEqual(self.client.get('/api/v1/dashboard/cashier/?period=all').data['confirmed_amount'],Decimal('100'))
         self.assertEqual(self.client.get('/api/v1/dashboard/cashier/?period=invalid').status_code,400)
+
+    def test_sub_head_totals_are_personal_confirmed_and_date_filtered(self):
+        from .models import RecordedPayment
+        for index,head in enumerate(['rf','drf','deposit','overhead'],1):
+            payment=Payment.objects.create(invoice=self.invoice,reference='HEAD-'+head,idempotency_key='HEAD-'+head,channel='cash',amount=Decimal(index)*10,status='confirmed',confirmed_at=timezone.now(),initiated_by=self.cashier)
+            RecordedPayment.objects.create(payment=payment,cash_point=self.point,created_by=self.cashier,idempotency_key='head-'+head,fingerprint='test',sub_head=head,approved_total=payment.amount,entered_total=payment.amount)
+        other=Payment.objects.create(invoice=self.invoice,reference='HEAD-OTHER',idempotency_key='HEAD-OTHER',channel='cash',amount=999,status='confirmed',confirmed_at=timezone.now(),initiated_by=self.finance)
+        RecordedPayment.objects.create(payment=other,cash_point=self.point,created_by=self.finance,idempotency_key='other-head',fingerprint='test',sub_head='rf',approved_total=999,entered_total=999)
+        data=self.client.get('/api/v1/dashboard/cashier/?period=today').data
+        rows={row['value']:row for row in data['sub_head_totals']}
+        for index,head in enumerate(['rf','drf','deposit','overhead'],1):
+            self.assertEqual(rows[head]['amount'],Decimal(index)*10)
+            self.assertEqual(rows[head]['cash_amount'],Decimal(index)*10)
+        self.assertEqual(sum(row['amount'] for row in rows.values())+data['unclassified_amount'],data['confirmed_amount'])
+        Payment.objects.filter(reference='HEAD-rf').update(confirmed_at=timezone.now()-timedelta(days=10))
+        Payment.objects.filter(reference='HEAD-drf').update(status='pending')
+        rows={row['value']:row for row in self.client.get('/api/v1/dashboard/cashier/?period=today').data['sub_head_totals']}
+        self.assertEqual(rows['rf']['amount'],0);self.assertEqual(rows['drf']['amount'],0)
