@@ -16,6 +16,7 @@ def role_pages(role):
     for row in PAGES:
         section=row['section'];page=row['id']
         yes=role in section_roles.get(section,set())
+        if page in {'reports','reports-cashier'} and role=='cashier':yes=True
         if page=='dashboard-record-payment':yes=role in {'super_admin','finance','cashier'}
         if page=='dashboard-front-desk':yes=role in {'super_admin','finance','front_desk'}
         if page=='dashboard-cashier':yes=role in {'super_admin','finance','cashier'}
@@ -45,6 +46,8 @@ def resources(page):
     if page.startswith('payments'):return {'payments','receipts','invoices','patients','receipt-reprints'}, {'payments','receipt-reprints','receipts'}
     if page=='alerts':return {'alerts','users','staff'}, {'alerts'}
     finance_writes={'finance-refunds':{'refunds'},'finance-reversals':{'reversals'},'finance-approvals':{'approvals'},'finance-settlements':{'settlements'},'finance-reconciliation':{'reconciliation-batches'},'finance-discrepancies':{'discrepancies'}}
+    if page=='reports':return {'reports'},set()
+    if page=='reports-cashier':return {'reports','departments'},set()
     if page.startswith('reports') or page.startswith('finance'):return {'reports','payments','invoices','departments','settlements','reconciliation-batches','discrepancies','refunds','reversals','approvals','alerts','audit-events','audit-logs','staff','users','dashboard'}, finance_writes.get(page,set())
     if page in {'administration','admin-add-staff','users-audit'}:return {'staff','users','audit-logs','audit-events','departments'}, {'staff','users'}
     if page=='admin-roles':return {'roles'}, {'roles'}

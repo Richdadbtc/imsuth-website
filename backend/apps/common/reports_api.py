@@ -37,15 +37,21 @@ class CollectionReportSerializer(PaymentSerializer):
         fields = PaymentSerializer.Meta.fields + ('sub_head', 'cash_point')
 
 
+class ReportReadPermission(FinanceRead):
+    def has_permission(self,request,view):
+        if request.user.is_authenticated and request.user.role=='cashier':
+            return request.method in {'GET','HEAD','OPTIONS'} and view.kwargs.get('report') in {'cashiers','cashier-collection','cashier-collection-report'}
+        return super().has_permission(request,view)
+
 class ReportView(APIView):
-    permission_classes=[FinanceRead]
+    permission_classes=[ReportReadPermission]
     def perform_content_negotiation(self, request, force=False):
         if request.query_params.get('format') == 'csv':
             from rest_framework.renderers import JSONRenderer
             return JSONRenderer(), 'application/json'
         return super().perform_content_negotiation(request, force)
     def get(self,request,report):
-        aliases={'overview':'revenue','daily-collection':'collections','department-revenue':'departments','cashier-collection':'cashiers','payment-channel':'channels','outstanding-invoices':'outstanding','reconciliation-discrepancies':'reconciliation','system-activity':'activity','patient-registration':'patients','revenue-collections':'collections','finance-overview':'revenue','revenue-reports':'revenue'}
+        aliases={'overview':'revenue','daily-collection':'collections','department-revenue':'departments','cashier-collection':'cashiers','cashier-collection-report':'cashiers','payment-channel':'channels','outstanding-invoices':'outstanding','reconciliation-discrepancies':'reconciliation','system-activity':'activity','patient-registration':'patients','revenue-collections':'collections','finance-overview':'revenue','revenue-reports':'revenue'}
         report=aliases.get(report,report)
         try:
             end=date.fromisoformat(request.query_params.get('to',str(timezone.localdate())))
@@ -65,6 +71,7 @@ class ReportView(APIView):
         groups=[]
         if report in {'revenue','collections','departments','cashiers','channels'}:
             qs=Payment.objects.select_related('invoice__department','invoice__patient','initiated_by','receipt','recorded_context__cash_point').prefetch_related('invoice__items').filter(created_at__date__gte=start,created_at__date__lte=end,currency='NGN')
+            if request.user.role=='cashier':qs=qs.filter(initiated_by=request.user)
             if params.get('department'):qs=qs.filter(invoice__department_id=fk(params['department']))
             if params.get('channel'):qs=qs.filter(channel=params['channel'])
             if params.get('provider'):qs=qs.filter(provider=params['provider'])

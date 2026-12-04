@@ -697,10 +697,15 @@ class DeactivateAccountView(APIView):
         return Response({'detail':'Account deactivated. Historical records have been preserved.'})
 
 
+class ReportCataloguePermission(FinanceRead):
+    def has_permission(self,request,view):
+        return (request.user.is_authenticated and request.user.role=='cashier' and request.method in permissions.SAFE_METHODS) or super().has_permission(request,view)
+
 class ReportCatalogueView(APIView):
-    permission_classes=[FinanceRead]
+    permission_classes=[ReportCataloguePermission]
     def get(self,request):
         names={'monthly-returns':'Monthly Returns on Revenue','revenue':'Revenue Reports','daily-collection':'Daily Collection Report','department-revenue':'Department Revenue Report','cashier-collection':'Cashier Collection Report','payment-channel':'Payment Channel Report','outstanding-invoices':'Outstanding Invoices Report','settlements':'Settlement Report','reconciliation':'Reconciliation Report','audit':'Audit Trail Report','patient-registration':'Patient Registration Report','system-activity':'System Activity Report'}
+        if request.user.role=='cashier':names={'cashier-collection':'Cashier Collection Report'}
         return Response({'reports':[{'id':key,'name':name,'path':f'reports/{key}/','formats':['json','csv']} for key,name in names.items()]})
 
 # Dynamic report/configuration payloads are documented as objects; exact contracts

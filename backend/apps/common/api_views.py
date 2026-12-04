@@ -37,7 +37,7 @@ def user_payload(user):
             "payments": user.role in {User.Role.CASHIER, User.Role.FINANCE, User.Role.AUDITOR, User.Role.MANAGEMENT, User.Role.SUPER_ADMIN},
             "finance": user.role in {User.Role.FINANCE, User.Role.AUDITOR, User.Role.MANAGEMENT, User.Role.SUPER_ADMIN},
             "administration": user.role == User.Role.SUPER_ADMIN,
-            "reports": user.role in {User.Role.FINANCE, User.Role.AUDITOR, User.Role.MANAGEMENT, User.Role.SUPER_ADMIN},
+            "reports": user.role in {User.Role.CASHIER, User.Role.FINANCE, User.Role.AUDITOR, User.Role.MANAGEMENT, User.Role.SUPER_ADMIN},
         },
     }
 
