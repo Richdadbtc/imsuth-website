@@ -12,7 +12,7 @@ def validate_slip_reference(value,channel,*,compact=False):
     if channel not in SLIP_CHANNELS:return value
     reference=re.sub(r'\s+','',value or '').upper()
     if channel=='pos':
-        if not re.fullmatch(r'[0-9]{12}',reference):raise ValidationError('Enter the 12-digit Reference Number or RRN printed on the card slip, not the STAN or Auth Code.')
+        if not re.fullmatch(r'[A-Z0-9]{12}',reference):raise ValidationError('Enter the 12-character Reference Number or RRN (letters and numbers) printed on the card slip, not the STAN or Auth Code.')
         return reference
     if re.fullmatch(COMPACT_TRANSFER_PATTERN,reference):return reference
     if re.fullmatch(r'[A-Z0-9]{9}',reference):return reference[:4]+'/'+reference[4:]

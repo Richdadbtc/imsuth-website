@@ -15,7 +15,7 @@ class SlipReferenceTests(SimpleTestCase):
     def test_card_reference_is_twelve_digits_and_not_transfer_or_auth_code(self):
         self.assertEqual(validate_slip_reference('631313012611','pos'),'631313012611')
         self.assertEqual(validate_slip_reference(' 631313 012611 ','pos'),'631313012611')
-        for value in [VALID,'012611','611231','63131301261','6313130126111','63131301261A']:
+        for value in [VALID,'012611','611231','63131301261','6313130126111','63131301261-']:
             with self.assertRaises(ValidationError):validate_slip_reference(value,'pos')
 
     def test_compact_transfer_reference_is_canonical_for_new_submissions(self):

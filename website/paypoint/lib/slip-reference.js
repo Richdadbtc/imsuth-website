@@ -3,7 +3,7 @@ export const SLIP_HELP='Enter the first 4 and last 5 characters of the transfer 
 export const isSlipChannel=channel=>['pos','bank_transfer'].includes(channel);
 export const normalizeSlipReference=value=>value.replace(/\s+/g,'').toUpperCase();
 export const referenceRule=channel=>channel==='pos'
-  ? {pattern:'[0-9]{12}',placeholder:'12-digit Reference Number / RRN',help:'Enter the 12-digit Reference Number or RRN printed on the card slip, not the STAN or Auth Code.'}
+  ? {pattern:'[A-Za-z0-9]{12}',placeholder:'12-character Reference Number / RRN',help:'Enter the 12-character Reference Number or RRN (letters and numbers) printed on the card slip, not the STAN or Auth Code.'}
   : {pattern:SLIP_PATTERN,placeholder:'0000/00000',help:SLIP_HELP};
 
 export const formatTransferReference=value=>{

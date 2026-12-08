@@ -19,6 +19,6 @@ test('transfer uses first four and last five with an automatic slash',()=>{
 test('card uses the twelve-digit reference rather than transfer or six-digit codes',()=>{
  const card=new RegExp(`^${referenceRule('pos').pattern}$`);
  assert.equal(card.test('631313012611'),true);
- for(const value of ['012611','611231','09FG2611042341124813CY0W7','6313130126111','63131301261A']) assert.equal(card.test(value),false);
+ for(const value of ['012611','611231','09FG2611042341124813CY0W7','6313130126111','63131301261-']) assert.equal(card.test(value),false);
  assert.equal(new RegExp(`^${referenceRule('bank_transfer').pattern}$`).test('631313012611'),false);
 });
