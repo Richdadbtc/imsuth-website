@@ -60,6 +60,8 @@ class PaymentViewSet(viewsets.ModelViewSet):
             raise DjangoPermissionDenied('Only a Super Administrator may delete transactions.')
 
         payment = self.get_object()
+        from apps.common.models import DischargeSettlement
+        if DischargeSettlement.objects.filter(Q(payment=payment)|Q(deposit_receipt__payment=payment)).exists():raise APIValidationError('This transaction is linked to a discharge settlement and cannot be deleted.')
         invoice = payment.invoice
         receipt_ids = list(Receipt.objects.filter(payment=payment).values_list('pk', flat=True))
         item_ids = list(InvoiceItem.objects.filter(invoice=invoice).values_list('pk', flat=True))
@@ -191,6 +193,8 @@ def print_receipt(self,request,pk=None):
     collection=getattr(obj.payment,'recorded_context',None)
     officer=collection.created_by if collection else obj.payment.initiated_by
     collection_details={'is_deposit':bool(collection and collection.sub_head=='deposit'),'overhead_breakdown':(collection.rf_breakdown or collection.drf_breakdown or collection.overhead_breakdown) if collection else {},'department_paid_for':obj.invoice.department.name,'cash_point_name':collection.cash_point.name if collection else 'Not recorded','recorded_by':(officer.get_full_name() or officer.username) if officer else 'Not recorded'}
+    settlement=getattr(obj.payment,'dischargesettlement',None)
+    collection_details['discharge']=settlement.snapshot if settlement else None
     html=render_to_string('paypoint/receipt.html',{'receipt':obj,'items':obj.invoice.items.all(),'thermal':paper=='thermal',**collection_details,**receipt_images(obj)})
     response=HttpResponse(html);response['Cache-Control']='private, no-store';return response
 

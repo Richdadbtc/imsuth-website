@@ -33,7 +33,7 @@ export async function refreshOverview(root,escapeHtml,moneyWhole,user={}) {
       const row=channel=>channels.find(r=>r.channel===channel);
       const cards=[['Collected',moneyWhole(total),summary.verified_transactions+' confirmed payments','collected'],...['pos','bank_transfer','bank_teller','ussd'].map(channel=>[names[channel],moneyWhole(row(channel)?.amount||0),percent(row(channel)?.amount||0),channel]),['Cash received',moneyWhole(row('cash')?.amount||0),percent(row('cash')?.amount||0)+' of collections','cash'],['NHIS patients','Not configured','Category collection data unavailable','insurance'],['IMSHIA patients','Not configured','Category collection data unavailable','insurance'],['Unmatched','Loading…','Imported statement rows','unmatched'],['Open alerts',alerts.open,'View alerts','alerts']];
       const exactMoney=value=>Number(value).toLocaleString('en-NG',{style:'currency',currency:'NGN',minimumFractionDigits:2,maximumFractionDigits:2});
-      for(const [value,label] of [['overhead','Over-head'],['rf','R/F'],['drf','DRF'],['deposit','Deposit']]){
+      for(const [value,label] of [['overhead','Over-head'],['rf','R/F'],['drf','DRF'],['deposit','Deposit'],['discharge','Discharge']]){
         const head=summary.sub_head_totals?.find(row=>row.value===value);
         cards.push([label+' collected',head?exactMoney(head.amount):'Unavailable',head?head.transactions+' confirmed payments':'Deploy backend update',value]);
       }

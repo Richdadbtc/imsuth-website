@@ -1,3 +1,4 @@
+import {mountDischarge} from './discharge.js';
 import {mountMonthlyReturns} from './monthly-returns.js';
 import {mountManualDrugPicker} from './manual-drug-picker.js';
 import {mountOverheadPicker} from './overhead-picker.js';
@@ -389,7 +390,13 @@ async function enhancedRecordPaymentPreview(capture) {
   });
   updateServiceField();
   el('rf_department').addEventListener('change',()=>{delete form.dataset.requestKey;delete form.dataset.lastPayment;updateServiceField();});
-  el('sub_head').addEventListener('change',()=>{el('rf_department').value='';updateServiceField();});
+  el('sub_head').addEventListener('change',()=>{
+    if(el('sub_head').value==='discharge'){
+      const panel=document.createElement('div');form.before(panel);form.hidden=true;form.style.display='none';
+      mountDischarge(panel,{capture,department:el('department').value,cashPoint:el('cash_point').value,patientName:el('patient_query').value,patientType:el('category').value==='self_pay'?'regular':el('category').value,escapeHtml,money,onBack:()=>{panel.remove();form.hidden=false;form.style.removeProperty('display');el('sub_head').value='';updateServiceField();}});return;
+    }
+    el('rf_department').value='';updateServiceField();
+  });
   el('category').addEventListener('change',()=>{basketPicker?.refresh?.();fees();clearReceipt();});
   el('quantity').addEventListener('input', () => {
     fees();

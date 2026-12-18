@@ -33,6 +33,7 @@ def verified_deposit(request, reference):
 
 class CaptureInput(serializers.Serializer):
     def validate(self,data):
+        if data['sub_head']=='discharge':raise serializers.ValidationError('Use the Discharge settlement form.')
         from apps.payments.slip_reference import validate_slip_reference
         try:data['submitted_reference']=validate_slip_reference(data['submitted_reference'],data['channel'],compact=True)
         except DjangoValidationError as error:raise serializers.ValidationError({'submitted_reference':error.messages}) from error

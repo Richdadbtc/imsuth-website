@@ -77,3 +77,14 @@ class MonthlyRevenueConfiguration(TimeStampedModel):
     budgets = models.JSONField(default=dict)
     targets = models.JSONField(default=dict)
     mappings = models.JSONField(default=dict)
+
+class DischargeSettlement(TimeStampedModel):
+    idempotency_key = models.UUIDField(unique=True)
+    fingerprint = models.CharField(max_length=64)
+    created_by = models.ForeignKey('accounts.User',on_delete=models.PROTECT)
+    cash_point = models.ForeignKey(CashPoint,on_delete=models.PROTECT)
+    invoice = models.OneToOneField('billing.Invoice',on_delete=models.PROTECT)
+    payment = models.OneToOneField('payments.Payment',null=True,blank=True,on_delete=models.PROTECT)
+    deposit_receipt = models.ForeignKey('payments.Receipt',null=True,blank=True,on_delete=models.PROTECT,related_name='discharge_applications')
+    deposit_applied = models.DecimalField(max_digits=19,decimal_places=2,default=0)
+    snapshot = models.JSONField(default=dict)

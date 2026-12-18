@@ -4,7 +4,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from apps.auditlog.models import AuditEvent
 
-LABELS=['common.RecordedPayment','common.CashCollectionEvidence','common.ServiceDelivery','common.CashOrder','common.Alert','billing.BillingCorrectionRequest','billing.InvoiceItem','billing.Invoice','payments.PaymentEvent','payments.ReceiptReprint','payments.Receipt','payments.Payment','operations.Refund','operations.Reversal','operations.ReconciliationItem','operations.ReconciliationBatch','operations.Settlement']
+LABELS=['common.DischargeSettlement','common.RecordedPayment','common.CashCollectionEvidence','common.ServiceDelivery','common.CashOrder','common.Alert','billing.BillingCorrectionRequest','billing.InvoiceItem','billing.Invoice','payments.PaymentEvent','payments.ReceiptReprint','payments.Receipt','payments.Payment','operations.Refund','operations.Reversal','operations.ReconciliationItem','operations.ReconciliationBatch','operations.Settlement']
 
 class Command(BaseCommand):
     help='Preview or clear ALL test financial transactions. Requires maintenance mode and a verified backup.'

@@ -21,6 +21,10 @@ def request_refund(*, payment, amount, reason, requested_by):
     if amount <= 0 or amount > payment.amount:
         raise ValidationError("Refund amount is outside the allowed range.")
     with transaction.atomic():
+        payment=Payment.objects.select_for_update().get(pk=payment.pk)
+        from apps.common.models import DischargeSettlement
+        if DischargeSettlement.objects.filter(deposit_receipt__payment=payment).exists():raise ValidationError('This deposit has been applied to discharge charges. Finance review is required before any refund or reversal.')
+        if payment.status!=Payment.Status.CONFIRMED:raise ValidationError('Payment is no longer confirmed.')
         approval = ApprovalRequest.objects.create(request_type=ApprovalRequest.Type.REFUND, requested_by=requested_by, object_type="payments.Payment", object_id=str(payment.pk), amount=amount, reason=reason)
         refund = Refund.objects.create(payment=payment, amount=amount, reason=reason, requested_by=requested_by, approval=approval)
         AuditEvent.record("refund.requested", actor=requested_by, obj=refund, reason=reason)
@@ -31,6 +35,10 @@ def request_reversal(*, payment, reason, requested_by):
     if payment.status != Payment.Status.CONFIRMED:
         raise ValidationError("Only confirmed payments can be considered for reversal.")
     with transaction.atomic():
+        payment=Payment.objects.select_for_update().get(pk=payment.pk)
+        from apps.common.models import DischargeSettlement
+        if DischargeSettlement.objects.filter(deposit_receipt__payment=payment).exists():raise ValidationError('This deposit has been applied to discharge charges. Finance review is required before any refund or reversal.')
+        if payment.status!=Payment.Status.CONFIRMED:raise ValidationError('Payment is no longer confirmed.')
         approval = ApprovalRequest.objects.create(request_type=ApprovalRequest.Type.REVERSAL, requested_by=requested_by, object_type="payments.Payment", object_id=str(payment.pk), amount=payment.amount, reason=reason)
         reversal = Reversal.objects.create(payment=payment, reason=reason, requested_by=requested_by, approval=approval)
         AuditEvent.record("reversal.requested", actor=requested_by, obj=reversal, reason=reason)
