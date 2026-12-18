@@ -134,3 +134,5 @@ body.dark-theme .imsuth-request-feedback,body.dark-theme .imsuth-account-created
 .paypoint-static-ui .topbar .header-notification-panel button:focus-visible,.paypoint-static-ui .topbar .user-menu a:focus-visible,.paypoint-static-ui .topbar .user-menu button:focus-visible{outline:3px solid #126c75;outline-offset:2px}
 
 .sidebar-svg-icon{display:block;flex-shrink:0;vertical-align:middle}.paypoint-static-ui .sidebar .nav-parent-icon{display:grid;place-items:center;min-width:24px}.paypoint-static-ui .sidebar .nav-parent>b .sidebar-svg-icon{width:15px;height:15px}.paypoint-static-ui .sidebar .sidebar-quick a{display:flex;align-items:center;gap:8px}.paypoint-static-ui .sidebar .sidebar-quick .sidebar-svg-icon{width:18px;height:18px}
+
+.paypoint-static-ui .topbar .header-greeting{margin:0;min-width:0;flex:1;color:#fff;font-size:clamp(.85rem,1.3vw,1.08rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.header-greeting strong{font-weight:650}@media(max-width:600px){.paypoint-static-ui .topbar .header-greeting{font-size:.8rem}.paypoint-static-ui .topbar{gap:10px}}
