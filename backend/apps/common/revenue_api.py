@@ -379,6 +379,14 @@ class DepartmentDeskViewSet(viewsets.GenericViewSet):
         return Response({'delivered':dated(qs,request.query_params).count()})
 
 
+def discharge_count(request):
+    from .models import DischargeSettlement
+    rows=DischargeSettlement.objects.filter(invoice__status='paid').filter(Q(payment__isnull=True)|Q(payment__status='confirmed'))
+    if request.user.role=='cashier':rows=rows.filter(created_by=request.user)
+    elif request.user.role not in GLOBAL_ROLES:rows=scoped(rows,request.user,'invoice__department_id')
+    return dated(rows,request.query_params).count()
+
+
 class RevenueDashboardView(APIView):
     permission_classes=[permissions.IsAuthenticated]
     def get(self,request,metric='summary'):
@@ -411,7 +419,7 @@ class RevenueDashboardView(APIView):
             sub_heads=[{'value':value,'label':label,'amount':grouped.get(value,{}).get('amount',Decimal('0')),'cash_amount':cash_totals.get(value,Decimal('0')),'transactions':grouped.get(value,{}).get('transactions',0)} for value,label in RecordedPayment.SUB_HEAD_CHOICES]
             unclassified=sum((row['amount'] for key,row in grouped.items() if key not in dict(RecordedPayment.SUB_HEAD_CHOICES)),Decimal('0'))
             return Response({
-                'sub_head_totals':sub_heads,'unclassified_amount':unclassified,
+                'sub_head_totals':sub_heads,'unclassified_amount':unclassified,'discharge_count':discharge_count(request),
                 'scope':'own_collections' if request.user.role=='cashier' else 'hospital_collections',
                 'currency':'NGN',
                 'confirmed_amount':confirmed.aggregate(n=Sum('amount'))['n'] or 0,
@@ -449,7 +457,7 @@ class RevenueDashboardView(APIView):
             sub_heads=[{'value':value,'label':label,'amount':grouped.get(value,{}).get('amount',Decimal('0')),'transactions':grouped.get(value,{}).get('transactions',0)} for value,label in RecordedPayment.SUB_HEAD_CHOICES]
             unknown=[row for key,row in grouped.items() if key not in dict(RecordedPayment.SUB_HEAD_CHOICES)]
             unclassified={'amount':sum((row['amount'] for row in unknown),Decimal('0')),'transactions':sum(row['transactions'] for row in unknown)}
-            return Response({'sub_head_totals':sub_heads,'unclassified':unclassified,'currency':'NGN','verified_collections':confirmed.aggregate(n=Sum('amount'))['n'] or 0,'transactions':attempts.count(),'verified_transactions':confirmed.count(),'pending_transactions':pending.count(),'pending_amount':pending.aggregate(n=Sum('amount'))['n'] or 0,'active_departments':scoped(Department.objects.filter(is_active=True),request.user,'pk').count(),'note':'Gross confirmed NGN receipts by confirmation date; pending/failed/refunded/reversed states excluded. Not bank-settled revenue.'})
+            return Response({'discharge_count':discharge_count(request),'sub_head_totals':sub_heads,'unclassified':unclassified,'currency':'NGN','verified_collections':confirmed.aggregate(n=Sum('amount'))['n'] or 0,'transactions':attempts.count(),'verified_transactions':confirmed.count(),'pending_transactions':pending.count(),'pending_amount':pending.aggregate(n=Sum('amount'))['n'] or 0,'active_departments':scoped(Department.objects.filter(is_active=True),request.user,'pk').count(),'note':'Gross confirmed NGN receipts by confirmation date; pending/failed/refunded/reversed states excluded. Not bank-settled revenue.'})
         if metric in {'collections-by-channel','collections-by-department'}:
             key='channel' if metric.endswith('channel') else 'invoice__department__name'
             return Response(list(confirmed.values(key).annotate(amount=Sum('amount'),transactions=Count('pk')).order_by('-amount')))

@@ -37,6 +37,7 @@ export async function refreshOverview(root,escapeHtml,moneyWhole,user={}) {
         const head=summary.sub_head_totals?.find(row=>row.value===value);
         cards.push([label+' collected',head?exactMoney(head.amount):'Unavailable',head?head.transactions+' confirmed payments':'Deploy backend update',value]);
       }
+      cards.push(['Discharges',summary.discharge_count??'Unavailable',summary.discharge_count===undefined?'Deploy backend update':user.role==='cashier'?'Your completed discharges':'Completed discharges, including deposit-covered bills','discharges']);
       if(summary.unclassified?.transactions)cards.push(['Unclassified collected',exactMoney(summary.unclassified.amount),summary.unclassified.transactions+' payments without a SUB-HEAD','unclassified']);
       const renderCards=()=>{root.querySelector('[data-overview-kpis]').innerHTML=cards.map(([label,value,note,kind])=>`<article class="source-overview-card source-kpi source-kpi-${kind}"><div class="source-label">${escapeHtml(label)}</div><div class="source-value">${escapeHtml(value)}</div><div class="source-label">${escapeHtml(note)}</div></article>`).join('');};renderCards();
       root.querySelector('[data-overview-alert-count]').textContent=String(alerts.open);

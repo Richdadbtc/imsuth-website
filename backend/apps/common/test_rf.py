@@ -14,9 +14,9 @@ class RFPaymentTests(TestCase):
         self.data.update(sub_head='rf',rf_department='ophthalmology',rf_items=[{'code':'rf_02_001','quantity':2},{'code':'rf_02_002','quantity':1}],amount='23000')
     def test_complete_source_catalogue(self):
         catalogue=self.client.get('/api/v1/record-payment/').data['rf_catalogue']
-        self.assertEqual(len(catalogue['departments']),9)
-        self.assertEqual(len(catalogue['items']),290)
-        self.assertEqual(sum(i['available'] for i in catalogue['items']),271)
+        self.assertEqual(len(catalogue['departments']),10)
+        self.assertEqual(len(catalogue['items']),291)
+        self.assertEqual(sum(i['available'] for i in catalogue['items']),272)
     def test_multiple_items_discounts_receipt_and_idempotency(self):
         self.data.update(patient_type='nhis',amount='20700')
         response=self.post();self.assertEqual(response.status_code,201,response.data)
@@ -74,6 +74,7 @@ class RFPaymentTests(TestCase):
         from .overhead import price_basket
         from rest_framework.exceptions import ValidationError
         for department in CATALOGUE['departments']:
+            if department['code']=='others':continue  # Miscellaneous group; named hospital departments retain DDM.
             catalogue=department_catalogue(department['code'])
             item=next(i for i in catalogue['items'] if i['name']=='DDM')
             self.assertEqual(item['kind'],'editable')

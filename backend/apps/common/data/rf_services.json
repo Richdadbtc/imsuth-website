@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-02.1",
+  "version": "2026-12-21.1",
   "label": "R/F",
   "error_field": "rf_items",
   "source_sha256": "56783a0c07c15c0efadf3c0417b07654cece04b12aac2d21a1f7b9279c890588",
@@ -40,6 +40,10 @@
     {
       "code": "paediatric_emergency",
       "name": "Paediatric Emergency Unit"
+    },
+    {
+      "code": "others",
+      "name": "Others"
     }
   ],
   "items": [
@@ -3503,6 +3507,17 @@
       "department": "paediatric_emergency",
       "amount": "0",
       "kind": "editable",
+      "unit": "unit",
+      "available": true,
+      "requires_description": true
+    },
+    {
+      "code": "rf_others_general",
+      "department": "others",
+      "name": "Others",
+      "group": "Others",
+      "kind": "editable",
+      "amount": "0",
       "unit": "unit",
       "available": true,
       "requires_description": true

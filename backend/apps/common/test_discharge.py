@@ -80,3 +80,27 @@ class DischargeTests(TestCase):
         other=User.objects.create_user(username='another-discharge-cashier',role='cashier')
         self.client.force_authenticate(other)
         self.assertEqual(self.client.get('/api/v1/'+result.data['print_url']).status_code,404)
+
+    def test_overview_and_cashier_count_include_zero_balance_and_respect_dates_and_owner(self):
+        self.data['drf_items']=[]
+        response=self.confirm();self.assertEqual(response.status_code,201,response.data)
+        self.assertIsNone(DischargeSettlement.objects.get().payment_id)
+        for route in ['summary','cashier']:
+            self.assertEqual(self.client.get(f'/api/v1/dashboard/{route}/?period=today').data['discharge_count'],1)
+        from apps.accounts.models import User
+        other=User.objects.create_user(username='other-counter-cashier',role='cashier')
+        self.client.force_authenticate(other)
+        self.assertEqual(self.client.get('/api/v1/dashboard/summary/?period=today').data['discharge_count'],0)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.get('/api/v1/dashboard/summary/?period=today').data['discharge_count'],1)
+        from django.utils import timezone
+        from datetime import timedelta
+        DischargeSettlement.objects.update(created_at=timezone.now()-timedelta(days=5))
+        self.assertEqual(self.client.get('/api/v1/dashboard/summary/?period=today').data['discharge_count'],0)
+        self.assertEqual(self.client.get('/api/v1/dashboard/summary/?period=all').data['discharge_count'],1)
+
+    def test_discharge_count_excludes_reversed_balance_payments(self):
+        result=self.confirm();self.assertEqual(result.status_code,201,result.data)
+        self.assertEqual(self.client.get('/api/v1/dashboard/summary/?period=today').data['discharge_count'],1)
+        Payment.objects.filter(pk=DischargeSettlement.objects.get().payment_id).update(status='reversed')
+        self.assertEqual(self.client.get('/api/v1/dashboard/summary/?period=today').data['discharge_count'],0)
