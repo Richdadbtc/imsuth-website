@@ -141,7 +141,7 @@ class RecordPaymentView(APIView):
                     if data['channel']=='bank_transfer':
                         first,last=data['submitted_reference'].split('/')
                         references|=Q(submitted_reference__istartswith=first,submitted_reference__iendswith=last)
-                    if Payment.objects.filter(references,channel=data['channel']).exists():
+                    if Payment.objects.filter(references,channel=data['channel']).exclude(dischargesettlement__deleted_at__isnull=False).exists():
                         raise ValidationError({'submitted_reference':'This payment reference has already been recorded. Check the existing transaction.'})
                 departments=Department.objects.filter(pk=data['department'],is_active=True)
                 if not (request.user.role=='cashier' and point.department_id is None):

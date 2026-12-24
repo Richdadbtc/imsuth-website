@@ -157,3 +157,15 @@ class DischargeTests(TestCase):
         self.client.force_authenticate(self.admin)
         response=self.client.delete(f'/api/v1/payments/discharges/?id={obj.pk}',{'reason':'Incorrect entry'},format='json')
         self.assertEqual(response.status_code,400);obj.refresh_from_db();self.assertIsNone(obj.deleted_at)
+
+    def test_admin_deleted_discharge_reference_can_be_used_for_corrected_entry(self):
+        self.data.update(channel='pos',submitted_reference='7Z748C145928')
+        response=self.confirm();self.assertEqual(response.status_code,201,response.data)
+        old=DischargeSettlement.objects.get()
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.delete(f'/api/v1/payments/discharges/?id={old.pk}',{'reason':'Correct incorrect entry'},format='json').status_code,204)
+        self.client.force_authenticate(self.cashier)
+        self.data.update(action='quote',idempotency_key=str(uuid4()))
+        response=self.confirm();self.assertEqual(response.status_code,201,response.data)
+        self.assertEqual(DischargeSettlement.objects.filter(deleted_at__isnull=True).count(),1)
+        self.assertEqual(Decimal(str(self.client.get('/api/v1/dashboard/cashier/?period=all').data['confirmed_amount'])),Decimal('1500'))

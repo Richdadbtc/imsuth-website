@@ -140,7 +140,7 @@ class DischargeView(APIView):
                 if data['channel']=='bank_transfer':
                     first,last=reference.split('/')
                     references|=Q(submitted_reference__istartswith=first,submitted_reference__iendswith=last)
-                if Payment.objects.filter(references,channel=data['channel']).exists():raise ValidationError('This payment reference is already recorded.')
+                if Payment.objects.filter(references,channel=data['channel']).exclude(dischargesettlement__deleted_at__isnull=False).exists():raise ValidationError('This payment reference is already recorded.')
             if data['channel']=='cash' and point.daily_limit is not None:
                 used=RecordedPayment.objects.filter(cash_point=point,payment__channel='cash',created_at__date=timezone.localdate()).exclude(payment__status__in=['failed','expired','refunded','reversed']).aggregate(n=Sum('entered_total'))['n'] or Decimal('0')
                 if used+balance>point.daily_limit:raise ValidationError('Cash point daily limit would be exceeded.')
