@@ -23,7 +23,7 @@ def request_refund(*, payment, amount, reason, requested_by):
     with transaction.atomic():
         payment=Payment.objects.select_for_update().get(pk=payment.pk)
         from apps.common.models import DischargeSettlement
-        if DischargeSettlement.objects.filter(deposit_receipt__payment=payment).exists():raise ValidationError('This deposit has been applied to discharge charges. Finance review is required before any refund or reversal.')
+        if DischargeSettlement.objects.filter(deposit_receipt__payment=payment,deleted_at__isnull=True).exists():raise ValidationError('This deposit has been applied to discharge charges. Finance review is required before any refund or reversal.')
         if payment.status!=Payment.Status.CONFIRMED:raise ValidationError('Payment is no longer confirmed.')
         approval = ApprovalRequest.objects.create(request_type=ApprovalRequest.Type.REFUND, requested_by=requested_by, object_type="payments.Payment", object_id=str(payment.pk), amount=amount, reason=reason)
         refund = Refund.objects.create(payment=payment, amount=amount, reason=reason, requested_by=requested_by, approval=approval)
@@ -37,7 +37,7 @@ def request_reversal(*, payment, reason, requested_by):
     with transaction.atomic():
         payment=Payment.objects.select_for_update().get(pk=payment.pk)
         from apps.common.models import DischargeSettlement
-        if DischargeSettlement.objects.filter(deposit_receipt__payment=payment).exists():raise ValidationError('This deposit has been applied to discharge charges. Finance review is required before any refund or reversal.')
+        if DischargeSettlement.objects.filter(deposit_receipt__payment=payment,deleted_at__isnull=True).exists():raise ValidationError('This deposit has been applied to discharge charges. Finance review is required before any refund or reversal.')
         if payment.status!=Payment.Status.CONFIRMED:raise ValidationError('Payment is no longer confirmed.')
         approval = ApprovalRequest.objects.create(request_type=ApprovalRequest.Type.REVERSAL, requested_by=requested_by, object_type="payments.Payment", object_id=str(payment.pk), amount=payment.amount, reason=reason)
         reversal = Reversal.objects.create(payment=payment, reason=reason, requested_by=requested_by, approval=approval)

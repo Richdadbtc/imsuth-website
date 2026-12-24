@@ -6,6 +6,7 @@ from .models import Payment, Receipt
 
 
 class PaymentSerializer(serializers.ModelSerializer):
+    discharge_id=serializers.UUIDField(source='discharge_key',read_only=True,default=None)
     receipt_number=serializers.CharField(source='receipt.receipt_number',read_only=True,default='')
     receipt_id=serializers.UUIDField(source='receipt.id',read_only=True,default=None)
     service_summary=serializers.SerializerMethodField()
@@ -21,7 +22,7 @@ class PaymentSerializer(serializers.ModelSerializer):
     class Meta:
         extra_kwargs = {'idempotency_key': {'validators': []}}
         model = Payment
-        fields = ("id", "invoice", "reference", "idempotency_key", "channel", "provider", "provider_reference", "cash_receiver", "submitted_reference", "reported_paid_at", "remarks", "amount", "currency", "status", "created_at", "confirmed_at", "collected_by_id", "collected_by_name", "patient_name", "department_id", "department", "invoice_number", "receipt_number", "receipt_id", "service_summary")
+        fields = ("discharge_id", "id", "invoice", "reference", "idempotency_key", "channel", "provider", "provider_reference", "cash_receiver", "submitted_reference", "reported_paid_at", "remarks", "amount", "currency", "status", "created_at", "confirmed_at", "collected_by_id", "collected_by_name", "patient_name", "department_id", "department", "invoice_number", "receipt_number", "receipt_id", "service_summary")
         read_only_fields = ("cash_receiver", "id", "reference", "provider", "provider_reference", "amount", "currency", "status", "created_at", "confirmed_at")
 
     def validate(self,data):

@@ -2,7 +2,7 @@ import json
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Q, F
 from rest_framework import permissions, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -38,7 +38,9 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         from apps.common.revenue_api import scoped
-        return scoped(super().get_queryset(), self.request.user, 'invoice__department_id')
+        rows=super().get_queryset().annotate(discharge_key=F('dischargesettlement__id')).exclude(dischargesettlement__deleted_at__isnull=False)
+        if self.request.user.role=='cashier':return rows.filter(initiated_by=self.request.user)
+        return scoped(rows, self.request.user, 'invoice__department_id')
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
@@ -61,7 +63,12 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
         payment = self.get_object()
         from apps.common.models import DischargeSettlement
-        if DischargeSettlement.objects.filter(Q(payment=payment)|Q(deposit_receipt__payment=payment)).exists():raise APIValidationError('This transaction is linked to a discharge settlement and cannot be deleted.')
+        settlement=DischargeSettlement.objects.filter(payment=payment).first()
+        if settlement:
+            from apps.common.discharge import delete_discharge
+            delete_discharge(request,settlement.pk)
+            return Response(status=204)
+        if DischargeSettlement.objects.filter(deposit_receipt__payment=payment).exists():raise APIValidationError('The original deposit is linked to discharge history and cannot be deleted.')
         invoice = payment.invoice
         receipt_ids = list(Receipt.objects.filter(payment=payment).values_list('pk', flat=True))
         item_ids = list(InvoiceItem.objects.filter(invoice=invoice).values_list('pk', flat=True))

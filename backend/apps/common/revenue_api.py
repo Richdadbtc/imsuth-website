@@ -381,7 +381,7 @@ class DepartmentDeskViewSet(viewsets.GenericViewSet):
 
 def discharge_count(request):
     from .models import DischargeSettlement
-    rows=DischargeSettlement.objects.filter(invoice__status='paid').filter(Q(payment__isnull=True)|Q(payment__status='confirmed'))
+    rows=DischargeSettlement.objects.filter(invoice__status='paid',deleted_at__isnull=True).filter(Q(payment__isnull=True)|Q(payment__status='confirmed'))
     if request.user.role=='cashier':rows=rows.filter(created_by=request.user)
     elif request.user.role not in GLOBAL_ROLES:rows=scoped(rows,request.user,'invoice__department_id')
     return dated(rows,request.query_params).count()

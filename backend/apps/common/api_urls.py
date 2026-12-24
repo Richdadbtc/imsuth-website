@@ -51,13 +51,14 @@ router.register("inbox", InboxViewSet, basename="inbox")
 router.register("discrepancies", DiscrepancyViewSet)
 
 from .record_payment import RecordPaymentView
-from .discharge import DischargeView
+from .discharge import DischargeView,DischargeDirectoryView
 from apps.catalogue.catalogue_api import CatalogueSetupView
 
 app_name = "api"
 urlpatterns = [
     path("catalogue-setup/", CatalogueSetupView.as_view()),
     path("catalogue-setup/<slug:operation>/", CatalogueSetupView.as_view()),
+    path("payments/discharges/", DischargeDirectoryView.as_view()),
     path("record-payment/discharge/", DischargeView.as_view()),
     path("record-payment/", RecordPaymentView.as_view()),
     path("dashboard/<slug:metric>/", RevenueDashboardView.as_view()),

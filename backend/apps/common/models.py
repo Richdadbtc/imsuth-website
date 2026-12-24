@@ -79,6 +79,9 @@ class MonthlyRevenueConfiguration(TimeStampedModel):
     mappings = models.JSONField(default=dict)
 
 class DischargeSettlement(TimeStampedModel):
+    deleted_at = models.DateTimeField(null=True,blank=True)
+    deleted_by = models.ForeignKey('accounts.User',null=True,blank=True,on_delete=models.PROTECT,related_name='deleted_discharges')
+    delete_reason = models.CharField(max_length=255,blank=True,default='')
     idempotency_key = models.UUIDField(unique=True)
     fingerprint = models.CharField(max_length=64)
     created_by = models.ForeignKey('accounts.User',on_delete=models.PROTECT)

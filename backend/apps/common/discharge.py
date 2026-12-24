@@ -41,11 +41,41 @@ class DischargeInput(serializers.Serializer):
     quoted_total=serializers.DecimalField(max_digits=19,decimal_places=2,required=False)
     quoted_balance=serializers.DecimalField(max_digits=19,decimal_places=2,required=False)
 
+@transaction.atomic
+def delete_discharge(request,settlement_id):
+    if request.user.role!='super_admin':raise PermissionDenied('Only a Super Administrator may delete a discharge.')
+    reason=serializers.CharField(min_length=5,max_length=255).run_validation(request.data.get('reason'))
+    obj=get_object_or_404(DischargeSettlement,pk=settlement_id)
+    CashPoint.objects.select_for_update().get(pk=obj.cash_point_id)
+    if obj.deposit_receipt_id:Payment.objects.select_for_update().get(pk=obj.deposit_receipt.payment_id)
+    obj=DischargeSettlement.objects.select_for_update().select_related('invoice','payment','deposit_receipt').get(pk=obj.pk)
+    if obj.deleted_at:return
+    from .models import ServiceDelivery
+    from apps.operations.models import ReconciliationItem
+    if ServiceDelivery.objects.filter(item__invoice=obj.invoice).exists():raise ValidationError('Services have been delivered. Finance review is required before cancelling this discharge.')
+    if obj.payment_id:
+        payment=Payment.objects.select_for_update().get(pk=obj.payment_id)
+        if payment.refunds.exists() or payment.reversals.exists() or ReconciliationItem.objects.filter(payment=payment).exists():raise ValidationError('This discharge has refund, reversal or reconciliation records. Resolve them through finance before deletion.')
+        payment.status='reversed';payment.save(update_fields=['status','updated_at'])
+    obj.invoice.status='cancelled';obj.invoice.amount_paid=0;obj.invoice.save(update_fields=['status','amount_paid','updated_at'])
+    obj.deleted_at=timezone.now();obj.deleted_by=request.user;obj.delete_reason=reason;obj.save(update_fields=['deleted_at','deleted_by','delete_reason','updated_at'])
+    AuditEvent.record('payment.discharge_deleted',actor=request.user,obj=obj,request=request,reason=reason,metadata={'snapshot':obj.snapshot,'payment_id':str(obj.payment_id) if obj.payment_id else None,'deposit_receipt_id':str(obj.deposit_receipt_id) if obj.deposit_receipt_id else None,'deposit_credit_restored':str(obj.deposit_applied),'note':'Record cancelled, no funds refunded; original deposit and historical documents retained.'})
+
+
 class DischargeView(APIView):
     permission_classes=[permissions.IsAuthenticated]
     def get(self,request):
-        qs=DischargeSettlement.objects.select_related('invoice__department','cash_point','created_by','deposit_receipt','payment')
+        qs=DischargeSettlement.objects.filter(deleted_at__isnull=True).select_related('invoice__department','cash_point','created_by','deposit_receipt','payment')
         if request.user.role not in {'super_admin','finance','management','auditor'}:qs=qs.filter(created_by=request.user)
+        if not request.query_params.get('id'):
+            from rest_framework.pagination import PageNumberPagination
+            from .revenue_api import dated
+            qs=dated(qs,request.query_params)
+            search=request.query_params.get('search','').strip()
+            if search:qs=qs.filter(Q(invoice__patient_name__icontains=search)|Q(invoice__invoice_number__icontains=search)|Q(deposit_receipt__receipt_number__icontains=search))
+            paginator=PageNumberPagination();paginator.page_size=25;paginator.page_size_query_param='page_size';paginator.max_page_size=100
+            page=paginator.paginate_queryset(qs.order_by('-created_at','pk'),request)
+            response=paginator.get_paginated_response([{'id':str(row.pk),'reference':row.invoice.invoice_number,'patient_name':row.invoice.patient_display_name,'department':row.invoice.department.name,'total':row.snapshot['total'],'status':row.payment.status if row.payment_id else 'deposit_covered','deposit_applied':row.deposit_applied,'amount':row.snapshot['balance'],'created_at':row.created_at,'payment_id':str(row.payment_id) if row.payment_id else None,'print_url':'payments/discharges/?id='+str(row.pk)} for row in page]);response['Cache-Control']='no-store';return response
         obj=get_object_or_404(qs,pk=serializers.UUIDField().run_validation(request.query_params.get('id')))
         from apps.payments.receipt_assets import logo_data_uri
         import qrcode,base64
@@ -54,6 +84,9 @@ class DischargeView(APIView):
         image=BytesIO();qrcode.make(getattr(settings,'PAYPOINT_PUBLIC_ORIGIN','https://www.imsuth.site').rstrip('/')+'/paypoint/api/v1/record-payment/discharge/?id='+str(obj.pk)).save(image,format='PNG')
         AuditEvent.record('payment.discharge_statement_viewed',actor=request.user,obj=obj,request=request)
         response=render(request,'paypoint/discharge.html',{'settlement':obj,'data':obj.snapshot,'items':obj.invoice.items.all(),'logo':logo_data_uri(),'qr':'data:image/png;base64,'+base64.b64encode(image.getvalue()).decode()});response['Cache-Control']='no-store';return response
+    def delete(self,request):
+        delete_discharge(request,serializers.UUIDField().run_validation(request.query_params.get('id')))
+        return Response(status=204)
     @transaction.atomic
     def post(self,request):
         if request.user.role not in {'super_admin','finance','cashier'}:raise PermissionDenied()
@@ -66,6 +99,7 @@ class DischargeView(APIView):
         fingerprint=hashlib.sha256(json.dumps(digest,default=str,sort_keys=True).encode()).hexdigest()
         existing=DischargeSettlement.objects.filter(idempotency_key=data['idempotency_key']).first()
         if existing:
+            if existing.deleted_at:raise ValidationError('This discharge was deleted. Start a new discharge instead of retrying the old request.')
             if existing.created_by_id!=request.user.pk or existing.fingerprint!=fingerprint:raise ValidationError('Request key already used. Start a new discharge for changed charges.')
             return Response({'settlement_id':str(existing.pk),'receipt_id':str(existing.payment.receipt.pk) if existing.payment_id else None,'snapshot':existing.snapshot,'print_url':'record-payment/discharge/?id='+str(existing.pk)})
         from apps.catalogue.models import Department
@@ -89,7 +123,7 @@ class DischargeView(APIView):
             locked=Payment.objects.select_for_update().get(pk=deposit.payment_id)
             if locked.status!='confirmed' or locked.refunds.exists() or locked.reversals.exists():raise ValidationError('The deposit has a refund or reversal history and needs finance review.')
             if ' '.join(deposit.invoice.patient_display_name.casefold().split())!=' '.join(data['patient_name'].casefold().split()):raise ValidationError('Patient name must match the deposit receipt. Check the name before continuing.')
-            used=DischargeSettlement.objects.filter(deposit_receipt=deposit).aggregate(n=Sum('deposit_applied'))['n'] or Decimal('0')
+            used=DischargeSettlement.objects.filter(deposit_receipt=deposit,deleted_at__isnull=True).aggregate(n=Sum('deposit_applied'))['n'] or Decimal('0')
             available=max(Decimal('0'),deposit.amount-used)
             if available<=0:raise ValidationError('This deposit has already been fully applied.')
         applied=min(total,available);balance=total-applied
@@ -130,3 +164,9 @@ class DischargeView(APIView):
 
 from drf_spectacular.utils import extend_schema_view,extend_schema,OpenApiTypes
 extend_schema_view(get=extend_schema(operation_id='print_discharge_settlement',responses=OpenApiTypes.OBJECT),post=extend_schema(operation_id='quote_or_confirm_discharge',request=DischargeInput,responses=OpenApiTypes.OBJECT))(DischargeView)
+
+class DischargeDirectoryView(DischargeView):
+    http_method_names=['get','delete','head','options']
+
+extend_schema_view(delete=extend_schema(operation_id='delete_discharge_settlement',request=OpenApiTypes.OBJECT,responses={204:None}))(DischargeView)
+extend_schema_view(get=extend_schema(operation_id='discharge_transaction_directory',responses=OpenApiTypes.OBJECT),delete=extend_schema(operation_id='delete_discharge_transaction',request=OpenApiTypes.OBJECT,responses={204:None}))(DischargeDirectoryView)

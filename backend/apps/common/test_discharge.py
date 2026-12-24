@@ -104,3 +104,56 @@ class DischargeTests(TestCase):
         self.assertEqual(self.client.get('/api/v1/dashboard/summary/?period=today').data['discharge_count'],1)
         Payment.objects.filter(pk=DischargeSettlement.objects.get().payment_id).update(status='reversed')
         self.assertEqual(self.client.get('/api/v1/dashboard/summary/?period=today').data['discharge_count'],0)
+
+    def test_transaction_directory_includes_deposit_covered_discharges_and_admin_can_delete(self):
+        self.data['drf_items']=[]
+        response=self.confirm();self.assertEqual(response.status_code,201,response.data)
+        settlement=DischargeSettlement.objects.get()
+        directory=self.client.get('/api/v1/payments/discharges/?period=all')
+        self.assertEqual(directory.status_code,200,directory.data);self.assertEqual(directory.data['count'],1)
+        self.assertEqual(Decimal(directory.data['results'][0]['amount']),0)
+        url=f'/api/v1/payments/discharges/?id={settlement.pk}'
+        self.assertEqual(self.client.delete(url,{'reason':'Incorrect discharge'},format='json').status_code,403)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.delete(url,{'reason':'Incorrect discharge'},format='json').status_code,204)
+        self.assertEqual(self.client.delete(url,{'reason':'Incorrect discharge'},format='json').status_code,204)
+        settlement.refresh_from_db();self.assertIsNotNone(settlement.deleted_at)
+        self.assertTrue(Receipt.objects.filter(pk=self.receipt.pk).exists())
+        self.assertEqual(self.client.get('/api/v1/payments/discharges/?period=all').data['count'],0)
+        self.assertEqual(self.client.get('/api/v1/dashboard/summary/?period=all').data['discharge_count'],0)
+        from apps.auditlog.models import AuditEvent
+        self.assertEqual(AuditEvent.objects.filter(action='payment.discharge_deleted').count(),1)
+        self.client.force_authenticate(self.cashier)
+        self.data.update(action='quote',idempotency_key=str(uuid4()))
+        quote=self.post();self.assertEqual(quote.status_code,200,quote.data)
+        self.assertEqual(Decimal(quote.data['deposit_available']),1000)
+    def test_paid_discharge_delete_from_payments_preserves_deposit_and_hides_new_payment(self):
+        self.point.department=None;self.point.save();self.data['department']=str(self.other.pk)
+        response=self.confirm();self.assertEqual(response.status_code,201,response.data)
+        settlement=DischargeSettlement.objects.get();payment=settlement.payment
+        listing=self.client.get('/api/v1/payments/').data['results']
+        self.assertEqual(next(row for row in listing if str(row['id'])==str(payment.pk))['discharge_id'],str(settlement.pk))
+        self.client.force_authenticate(self.admin)
+        url=f'/api/v1/payments/{payment.pk}/'
+        self.assertEqual(self.client.delete(url,{},format='json').status_code,400)
+        self.assertEqual(self.client.delete(url,{'reason':'Wrong discharge entry'},format='json').status_code,204)
+        payment.refresh_from_db();self.assertEqual(payment.status,'reversed')
+        self.assertNotIn(str(payment.pk),[str(row['id']) for row in self.client.get('/api/v1/payments/').data['results']])
+        self.assertTrue(Payment.objects.filter(pk=self.payment.pk,status='confirmed').exists())
+        self.assertEqual(self.client.get(f'/api/v1/receipts/{payment.receipt.pk}/print/').status_code,400)
+
+    def test_delivered_discharge_cannot_be_deleted(self):
+        result=self.confirm();self.assertEqual(result.status_code,201,result.data)
+        obj=DischargeSettlement.objects.get()
+        from .models import ServiceDelivery
+        ServiceDelivery.objects.create(item=obj.invoice.items.first(),receipt=obj.payment.receipt,delivered_by=self.supervisor)
+        self.client.force_authenticate(self.admin)
+        response=self.client.delete(f'/api/v1/payments/discharges/?id={obj.pk}',{'reason':'Incorrect entry'},format='json')
+        self.assertEqual(response.status_code,400);obj.refresh_from_db();self.assertIsNone(obj.deleted_at)
+    def test_discharge_with_refund_request_requires_finance_review(self):
+        result=self.confirm();self.assertEqual(result.status_code,201,result.data)
+        obj=DischargeSettlement.objects.get()
+        request_refund(payment=obj.payment,amount=100,reason='Refund request',requested_by=self.cashier)
+        self.client.force_authenticate(self.admin)
+        response=self.client.delete(f'/api/v1/payments/discharges/?id={obj.pk}',{'reason':'Incorrect entry'},format='json')
+        self.assertEqual(response.status_code,400);obj.refresh_from_db();self.assertIsNone(obj.deleted_at)
