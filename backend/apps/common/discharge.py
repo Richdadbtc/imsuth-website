@@ -48,7 +48,7 @@ def delete_discharge(request,settlement_id):
     obj=get_object_or_404(DischargeSettlement,pk=settlement_id)
     CashPoint.objects.select_for_update().get(pk=obj.cash_point_id)
     if obj.deposit_receipt_id:Payment.objects.select_for_update().get(pk=obj.deposit_receipt.payment_id)
-    obj=DischargeSettlement.objects.select_for_update().select_related('invoice','payment','deposit_receipt').get(pk=obj.pk)
+    obj=DischargeSettlement.objects.select_for_update(of=('self',)).select_related('invoice','payment','deposit_receipt').get(pk=obj.pk)
     if obj.deleted_at:return
     from .models import ServiceDelivery
     from apps.operations.models import ReconciliationItem

@@ -169,3 +169,18 @@ class DischargeTests(TestCase):
         response=self.confirm();self.assertEqual(response.status_code,201,response.data)
         self.assertEqual(DischargeSettlement.objects.filter(deleted_at__isnull=True).count(),1)
         self.assertEqual(Decimal(str(self.client.get('/api/v1/dashboard/cashier/?period=all').data['confirmed_amount'])),Decimal('1500'))
+
+    def test_postgresql_discharge_deletion_locks_only_the_settlement(self):
+        from django.db import connection,transaction,NotSupportedError
+        if connection.vendor!='postgresql':self.skipTest('PostgreSQL outer-join locking regression')
+        response=self.confirm();self.assertEqual(response.status_code,201,response.data)
+        obj=DischargeSettlement.objects.get()
+        # Reproduce the original production-only failure, then exercise the fixed API.
+        with self.assertRaisesMessage(NotSupportedError,'FOR UPDATE cannot be applied to the nullable side of an outer join'):
+            with transaction.atomic():
+                DischargeSettlement.objects.select_for_update().select_related('invoice','payment','deposit_receipt').get(pk=obj.pk)
+        self.client.force_authenticate(self.admin)
+        response=self.client.delete(f'/api/v1/payments/discharges/?id={obj.pk}',{'reason':'PostgreSQL regression check'},format='json')
+        self.assertEqual(response.status_code,204,response.data)
+        obj.refresh_from_db();self.assertIsNotNone(obj.deleted_at)
+        self.assertTrue(Payment.objects.filter(pk=self.payment.pk,status='confirmed').exists())
